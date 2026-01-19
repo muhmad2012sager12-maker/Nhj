@@ -1,0 +1,305 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- إنشاء واجهة المستخدم الرئيسية
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TeleportUI"
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.ResetOnSpawn = false
+
+-- زر فتح/إغلاق القائمة (صغير في الزاوية)
+local toggleButton = Instance.new("TextButton")
+toggleButton.Name = "ToggleButton"
+toggleButton.Size = UDim2.new(0, 60, 0, 60)
+toggleButton.Position = UDim2.new(1, -70, 0, 20)
+toggleButton.AnchorPoint = Vector2.new(0.5, 0.5)
+toggleButton.BackgroundColor3 = Color3.fromRGB(0, 120, 215)
+toggleButton.Text = "🚀"
+toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleButton.TextSize = 24
+toggleButton.Font = Enum.Font.GothamBold
+toggleButton.BorderSizePixel = 0
+
+-- جعل الزر دائري
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(1, 0)
+corner.Parent = toggleButton
+
+-- ظل للزر
+local buttonShadow = Instance.new("ImageLabel")
+buttonShadow.Name = "Shadow"
+buttonShadow.Size = UDim2.new(1, 10, 1, 10)
+buttonShadow.Position = UDim2.new(0, -5, 0, -5)
+buttonShadow.BackgroundTransparency = 1
+buttonShadow.Image = "rbxassetid://5554236805"
+buttonShadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+buttonShadow.ImageTransparency = 0.6
+buttonShadow.ScaleType = Enum.ScaleType.Slice
+buttonShadow.SliceCenter = Rect.new(10, 10, 118, 118)
+buttonShadow.Parent = toggleButton
+
+toggleButton.Parent = screenGui
+
+-- نافذة القائمة الرئيسية (مخفية في البداية)
+local mainWindow = Instance.new("Frame")
+mainWindow.Name = "MainWindow"
+mainWindow.Size = UDim2.new(0, 300, 0, 400)
+mainWindow.Position = UDim2.new(1, -320, 0, 20)
+mainWindow.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+mainWindow.BackgroundTransparency = 0.1
+mainWindow.BorderSizePixel = 0
+mainWindow.Visible = false
+
+-- تأثير زجاجي للنافذة
+local glassEffect = Instance.new("Frame")
+glassEffect.Name = "GlassEffect"
+glassEffect.Size = UDim2.new(1, 0, 1, 0)
+glassEffect.BackgroundTransparency = 0.95
+glassEffect.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+glassEffect.BorderSizePixel = 0
+glassEffect.Parent = mainWindow
+
+-- زوايا مستديرة للنافذة
+local windowCorner = Instance.new("UICorner")
+windowCorner.CornerRadius = UDim.new(0, 12)
+windowCorner.Parent = mainWindow
+
+-- ظل للنافذة
+local windowShadow = Instance.new("ImageLabel")
+windowShadow.Name = "Shadow"
+windowShadow.Size = UDim2.new(1, 15, 1, 15)
+windowShadow.Position = UDim2.new(0, -7, 0, -7)
+windowShadow.BackgroundTransparency = 1
+windowShadow.Image = "rbxassetid://5554236805"
+windowShadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+windowShadow.ImageTransparency = 0.8
+windowShadow.ScaleType = Enum.ScaleType.Slice
+windowShadow.SliceCenter = Rect.new(10, 10, 118, 118)
+windowShadow.Parent = mainWindow
+
+-- عنوان النافذة
+local title = Instance.new("TextLabel")
+title.Name = "Title"
+title.Size = UDim2.new(1, 0, 0, 40)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "نقل إلى لاعب"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextSize = 20
+title.Font = Enum.Font.GothamBold
+title.Parent = mainWindow
+
+-- زر إغلاق النافذة
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.Size = UDim2.new(0, 30, 0, 30)
+closeButton.Position = UDim2.new(1, -35, 0, 5)
+closeButton.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
+closeButton.Text = "X"
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.TextSize = 16
+closeButton.Font = Enum.Font.GothamBold
+closeButton.BorderSizePixel = 0
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0.5, 0)
+closeCorner.Parent = closeButton
+
+closeButton.Parent = mainWindow
+
+-- إطار البحث
+local searchFrame = Instance.new("Frame")
+searchFrame.Name = "SearchFrame"
+searchFrame.Size = UDim2.new(1, -20, 0, 40)
+searchFrame.Position = UDim2.new(0, 10, 0, 50)
+searchFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+searchFrame.BorderSizePixel = 0
+
+local searchCorner = Instance.new("UICorner")
+searchCorner.CornerRadius = UDim.new(0, 8)
+searchCorner.Parent = searchFrame
+
+-- حقل البحث
+local searchBox = Instance.new("TextBox")
+searchBox.Name = "SearchBox"
+searchBox.Size = UDim2.new(1, -50, 1, -10)
+searchBox.Position = UDim2.new(0, 10, 0, 5)
+searchBox.BackgroundTransparency = 1
+searchBox.Text = "ابحث عن لاعب..."
+searchBox.PlaceholderText = "ابحث عن لاعب..."
+searchBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+searchBox.TextSize = 16
+searchBox.Font = Enum.Font.Gotham
+searchBox.TextXAlignment = Enum.TextXAlignment.Right
+searchBox.Parent = searchFrame
+
+-- زر البحث
+local searchButton = Instance.new("TextButton")
+searchButton.Name = "SearchButton"
+searchButton.Size = UDim2.new(0, 30, 0, 30)
+searchButton.Position = UDim2.new(1, -35, 0.5, -15)
+searchButton.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+searchButton.Text = "🔍"
+searchButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+searchButton.TextSize = 16
+searchButton.Font = Enum.Font.Gotham
+searchButton.BorderSizePixel = 0
+
+local searchBtnCorner = Instance.new("UICorner")
+searchBtnCorner.CornerRadius = UDim.new(0, 6)
+searchBtnCorner.Parent = searchButton
+
+searchButton.Parent = searchFrame
+searchFrame.Parent = mainWindow
+
+-- قائمة اللاعبين
+local playersList = Instance.new("ScrollingFrame")
+playersList.Name = "PlayersList"
+playersList.Size = UDim2.new(1, -20, 0, 240)
+playersList.Position = UDim2.new(0, 10, 0, 100)
+playersList.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+playersList.BorderSizePixel = 0
+playersList.ScrollBarThickness = 4
+
+local listCorner = Instance.new("UICorner")
+listCorner.CornerRadius = UDim.new(0, 8)
+listCorner.Parent = playersList
+
+playersList.Parent = mainWindow
+
+-- قالب عنصر اللاعب
+local playerTemplate = Instance.new("TextButton")
+playerTemplate.Name = "PlayerTemplate"
+playerTemplate.Size = UDim2.new(1, -10, 0, 50)
+playerTemplate.Position = UDim2.new(0, 5, 0, 5)
+playerTemplate.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+playerTemplate.Text = ""
+playerTemplate.Visible = false
+playerTemplate.BorderSizePixel = 0
+
+local templateCorner = Instance.new("UICorner")
+templateCorner.CornerRadius = UDim.new(0, 6)
+templateCorner.Parent = playerTemplate
+
+-- اسم اللاعب في القالب
+local playerNameLabel = Instance.new("TextLabel")
+playerNameLabel.Name = "PlayerName"
+playerNameLabel.Size = UDim2.new(0.6, 0, 1, 0)
+playerNameLabel.Position = UDim2.new(0, 10, 0, 0)
+playerNameLabel.BackgroundTransparency = 1
+playerNameLabel.Text = "اسم اللاعب"
+playerNameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+playerNameLabel.TextSize = 16
+playerNameLabel.TextXAlignment = Enum.TextXAlignment.Right
+playerNameLabel.Font = Enum.Font.Gotham
+playerNameLabel.Parent = playerTemplate
+
+-- زر اختيار اللاعب
+local selectButton = Instance.new("TextButton")
+selectButton.Name = "SelectButton"
+selectButton.Size = UDim2.new(0, 70, 0, 30)
+selectButton.Position = UDim2.new(1, -80, 0.5, -15)
+selectButton.BackgroundColor3 = Color3.fromRGB(0, 120, 215)
+selectButton.Text = "اختر"
+selectButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+selectButton.TextSize = 14
+selectButton.Font = Enum.Font.GothamBold
+selectButton.BorderSizePixel = 0
+
+local selectCorner = Instance.new("UICorner")
+selectCorner.CornerRadius = UDim.new(0, 6)
+selectCorner.Parent = selectButton
+
+selectButton.Parent = playerTemplate
+playerTemplate.Parent = playersList
+
+-- زر النقل
+local teleportButton = Instance.new("TextButton")
+teleportButton.Name = "TeleportButton"
+teleportButton.Size = UDim2.new(1, -20, 0, 50)
+teleportButton.Position = UDim2.new(0, 10, 1, -60)
+teleportButton.BackgroundColor3 = Color3.fromRGB(0, 180, 80)
+teleportButton.Text = "انقر لاختيار لاعب أولاً"
+teleportButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+teleportButton.TextSize = 18
+teleportButton.Font = Enum.Font.GothamBold
+teleportButton.BorderSizePixel = 0
+teleportButton.AutoButtonColor = false
+
+local teleportCorner = Instance.new("UICorner")
+teleportCorner.CornerRadius = UDim.new(0, 8)
+teleportCorner.Parent = teleportButton
+
+teleportButton.Parent = mainWindow
+
+mainWindow.Parent = screenGui
+screenGui.Parent = playerGui
+
+-- تأثيرات التمرير للأزرار
+local function setupButtonHover(button)
+    local originalColor = button.BackgroundColor3
+    local originalSize = button.Size
+    
+    button.MouseEnter:Connect(function()
+        button.BackgroundColor3 = Color3.fromRGB(
+            math.min(originalColor.R * 255 + 30, 255),
+            math.min(originalColor.G * 255 + 30, 255),
+            math.min(originalColor.B * 255 + 30, 255)
+        ) / 255
+    end)
+    
+    button.MouseLeave:Connect(function()
+        button.BackgroundColor3 = originalColor
+    end)
+end
+
+setupButtonHover(toggleButton)
+setupButtonHover(closeButton)
+setupButtonHover(searchButton)
+setupButtonHover(teleportButton)
+
+-- متغيرات
+local selectedPlayer = nil
+local isWindowOpen = false
+
+-- فتح/إغلاق النافذة
+toggleButton.MouseButton1Click:Connect(function()
+    isWindowOpen = not isWindowOpen
+    mainWindow.Visible = isWindowOpen
+    
+    -- تأثير تحريك للنافذة
+    if isWindowOpen then
+        mainWindow.Position = UDim2.new(1, -320, 0, 20)
+        updatePlayersList("")
+    else
+        selectedPlayer = nil
+        teleportButton.Text = "انقر لاختيار لاعب أولاً"
+        teleportButton.BackgroundColor3 = Color3.fromRGB(100, 100, 120)
+    end
+end)
+
+closeButton.MouseButton1Click:Connect(function()
+    isWindowOpen = false
+    mainWindow.Visible = false
+    selectedPlayer = nil
+    teleportButton.Text = "انقر لاختيار لاعب أولاً"
+    teleportButton.BackgroundColor3 = Color3.fromRGB(100, 100, 120)
+end)
+
+-- تحديث قائمة اللاعبين
+local function updatePlayersList(searchTerm)
+    local players = Players:GetPlayers()
+    
+    -- تنظيف القائمة
+    for _, child in pairs(playersList:GetChildren()) do
+        if child.Name == "PlayerItem" then
+            child:Destroy()
+        end
+    end
+    
+    -- فرز اللاعبين
+    table.sort(players, functio
